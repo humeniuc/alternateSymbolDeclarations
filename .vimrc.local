@@ -1,0 +1,77 @@
+let s:worspace_path = getcwd()
+
+" ensure plugin is loaded (if using packadd install method)
+packadd lsp
+
+function! s:load_intelephense_config() abort
+    let l:config_file = s:worspace_path . '/.intelephense/config.json'
+
+    " Check if config file exists
+    if !filereadable(l:config_file)
+        echom "Warning: .intelephense/config.json not found"
+        return {}
+    endif
+
+    " Read and parse JSON
+    try
+        let l:config_json = join(readfile(l:config_file), "\n")
+        let l:config = json_decode(l:config_json)
+        return l:config
+    catch
+        echom "Error parsing .intelephense/config.json: " . v:exception
+        return {}
+    endtry
+endfunction
+
+function! s:intelephense_server_spec() abort
+    let l:intelephense_config = s:load_intelephense_config()
+
+    return [{
+                \ 'name': 'intelephense_alternate',
+                \ 'path': 'intelephense',
+                \ 'args': ['--stdio'],
+                \ 'filetype': ['php'],
+                \ 'initializationOptions': {
+                \   'storagePath': '/tmp/intelephense/alternate/',
+                \ },
+                \ 'workspaceConfig': {
+                \   'intelephense': l:intelephense_config
+                \ },
+                \ 'debug': v:true,
+                \ 'traceLevel': 'debug'
+                \ }]
+endfunction
+
+command! IntelephenseShowConfig echom json_encode(s:load_intelephense_config())
+
+" Register the server on VimEnter. LspAddServer takes a LIST.
+call LspAddServer(s:intelephense_server_spec())
+
+setlocal tagfunc=lsp#lsp#TagFunc
+
+function! s:on_lsp_buffer_enabled() abort
+    setlocal signcolumn=yes
+
+    " Buffer-local keymaps -> yegappan/lsp exposes :LspGotoDefinition, etc.
+    nnoremap <buffer> <leader>gd  :LspGotoDefinition<CR>
+    nnoremap <buffer> <leader>gr  :LspShowReferences<CR>
+    nnoremap <buffer> <leader>gi  :LspGotoImpl<CR>
+    nnoremap <buffer> <leader>gt  :LspGotoTypeDef<CR>
+    nnoremap <buffer> K   :LspHover<CR>
+    nnoremap <buffer> <leader>gs  :LspDocumentSymbol<CR>
+    nnoremap <buffer> <leader>gS  :LspSymbolSearch<CR>
+
+    nnoremap <buffer> <leader>[g  :LspDiagPrev<CR>
+    nnoremap <buffer> <leader>]g  :LspDiagNext<CR>
+
+    nnoremap <buffer> <leader>rn  :LspRename<CR>
+    nnoremap <buffer> <leader>lca :LspCodeAction<CR>
+    nnoremap <buffer> <leader>lsh :LspSignatureHelp<CR>
+    nnoremap <buffer> <leader>ldd :LspDiag show<CR>
+
+endfunction
+
+augroup LspIntelephenseAttach
+    autocmd!
+    autocmd User LspAttached call s:on_lsp_buffer_enabled()
+augroup END
