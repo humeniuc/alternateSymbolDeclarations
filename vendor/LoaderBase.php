@@ -3,8 +3,8 @@
 class LoaderBase
 {
     /**
-     * Bad PHPDoc.
-     * Overriden in stubs/app.php
+     * Bad PHPDoc for vendor/LoaderBase
+     * Overriden in alternateSymbolDeclarations/LoaderBaseAlternate.php
      *
      * @param string $className
      * @return \Base

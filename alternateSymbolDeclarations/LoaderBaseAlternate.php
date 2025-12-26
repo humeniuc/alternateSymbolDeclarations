@@ -3,7 +3,7 @@
 class LoaderBase
 {
     /**
-     * Correct PHPDoc for LoaderBase
+     * Fixed PHPDoc for vendor/LoaderBase
      *
      * @template T of \Base
      * @param class-string<T> $className
